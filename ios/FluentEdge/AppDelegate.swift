@@ -22,6 +22,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeFactory = factory
 
     window = UIWindow(frame: UIScreen.main.bounds)
+    window?.backgroundColor = UIColor(red: 1, green: 0.9686, blue: 0.9412, alpha: 1)
 
     factory.startReactNative(
       withModuleName: "FluentEdge",

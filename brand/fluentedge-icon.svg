@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="FluentEdge">
+  <title>FluentEdge</title>
+  <rect width="256" height="256" fill="#E5484D"/>
+  <g fill="#FFF7F0">
+    <rect x="40" y="40" width="52" height="176" rx="26"/>
+    <rect x="40" y="40" width="176" height="48" rx="24"/>
+    <rect x="40" y="116" width="108" height="48" rx="24"/>
+  </g>
+  <g fill="#14B8A6">
+    <rect x="140" y="116" width="76" height="56" rx="28"/>
+    <path d="M154 164 V200 L190 164 Z"/>
+  </g>
+</svg>

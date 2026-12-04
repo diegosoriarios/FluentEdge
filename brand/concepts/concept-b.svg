@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="FluentEdge concept B">
+  <title>FluentEdge concept B — Speech bubble with F cutout</title>
+  <g fill="#17171A">
+    <rect x="28" y="28" width="200" height="200" rx="58"/>
+    <path d="M96 220 L82 246 Q78 252 86 250 L138 220 Z"/>
+  </g>
+  <g fill="#FFFFFF">
+    <rect x="76" y="76" width="44" height="112" rx="22"/>
+    <rect x="76" y="76" width="104" height="40" rx="20"/>
+    <rect x="76" y="132" width="88" height="40" rx="20"/>
+  </g>
+</svg>

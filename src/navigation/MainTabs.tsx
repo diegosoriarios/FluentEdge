@@ -1,4 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import type { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/home/HomeScreen';
@@ -22,6 +23,8 @@ const ProgressIcon = makeTabBarIcon('bar-chart');
 const SettingsIcon = makeTabBarIcon('settings');
 
 export function MainTabs() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -29,13 +32,14 @@ export function MainTabs() {
         tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.subdued,
         tabBarActiveBackgroundColor: colors.primarySoft,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 70,
-          paddingTop: 7,
-          paddingBottom: 9,
+          height: 58 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom + 6,
         },
         tabBarLabelStyle: {
           fontFamily: fonts.semibold,

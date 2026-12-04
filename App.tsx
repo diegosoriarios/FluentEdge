@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { setConfig } from '@kesha-antonov/react-native-background-downloader';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -12,10 +12,10 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { logDebug } from './src/services/debugLog';
 import { colors } from './src/theme';
 
-const KineticDarkTheme = {
-  ...DarkTheme,
+const FluentEdgeTheme = {
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     background: colors.bg,
     card: colors.card,
     border: colors.border,
@@ -43,7 +43,7 @@ function App() {
           <ProfileProvider>
             <ModelProvider>
               <OnboardingProvider>
-                <NavigationContainer theme={KineticDarkTheme}>
+                <NavigationContainer theme={FluentEdgeTheme}>
                   <RootNavigator />
                 </NavigationContainer>
               </OnboardingProvider>

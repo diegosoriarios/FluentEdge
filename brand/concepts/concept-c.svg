@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="FluentEdge concept C">
+  <title>FluentEdge concept C — Edge-forward F</title>
+  <g fill="#17171A">
+    <rect x="40" y="40" width="52" height="176" rx="26"/>
+    <rect x="40" y="40" width="176" height="48" rx="24"/>
+    <path d="M64 116 H164 L216 140 L164 164 H64 Q40 164 40 140 Q40 116 64 116 Z"/>
+  </g>
+</svg>
