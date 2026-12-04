@@ -33,6 +33,9 @@ function makeSession(
     exercise: null,
     chosenIndex: null,
     mistakeId: null,
+    roundId: null,
+    roundIndex: null,
+    roundSize: null,
   };
 }
 

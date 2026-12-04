@@ -4,6 +4,7 @@ import { initLlama } from 'llama.rn';
 import {
   buildClozeReviewSystemPrompt,
   buildExerciseGenSystemPrompt,
+  buildFollowUpSystemPrompt,
   buildGradingSystemPrompt,
   buildMicroLessonSystemPrompt,
   buildPromptGenSystemPrompt,
@@ -508,6 +509,45 @@ describe('isMultipleChoice', () => {
         explanation: 'e',
       }),
     ).toBe(false);
+  });
+});
+
+describe('buildFollowUpSystemPrompt', () => {
+  it('includes the round target and previous answer context', () => {
+    const prompt = buildFollowUpSystemPrompt(
+      'multiple_choice',
+      {
+        targetErrorType: 'Articles',
+        roundIndex: 1,
+        roundSize: 3,
+        previous: {
+          type: 'multiple_choice',
+          prompt: 'She is ___ engineer.',
+          answer: 'a',
+          correct: false,
+          correctAnswer: 'an',
+          explanation: 'Use an before a vowel sound.',
+        },
+      },
+      PROFILE,
+      'articles:4',
+    );
+    expect(prompt).toContain('Round focus: Articles');
+    expect(prompt).toContain('Question 2 of 3');
+    expect(prompt).toContain('Previous question: "She is ___ engineer."');
+    expect(prompt).toContain('Result: incorrect');
+    expect(prompt).toContain('simpler, clearer example');
+    expect(prompt).toContain('Respond ONLY with JSON');
+  });
+
+  it('asks for a short-answer follow-up when requested', () => {
+    const prompt = buildFollowUpSystemPrompt(
+      'short_answer',
+      { targetErrorType: 'Verb Tense', roundIndex: 1, roundSize: 3 },
+      PROFILE,
+    );
+    expect(prompt).toContain('1-3 sentences');
+    expect(prompt).not.toContain('Respond ONLY with JSON');
   });
 });
 

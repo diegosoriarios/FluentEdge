@@ -40,38 +40,39 @@ export function Chip({
 
 const styles = StyleSheet.create({
   chip: {
-    backgroundColor: colors.glass,
+    backgroundColor: colors.card,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.borderBright,
-    paddingVertical: spacing.sm + 2,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    paddingVertical: spacing.xs + 4,
     paddingHorizontal: spacing.md,
     marginRight: spacing.sm,
     marginBottom: spacing.sm,
   },
   chipSelected: {
     backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
+    borderColor: colors.primary + '88',
   },
   chipSuccess: {
     backgroundColor: colors.successSoft,
-    borderColor: colors.success,
+    borderColor: '#9FE6DC',
   },
   chipDanger: {
     backgroundColor: colors.dangerSoft,
-    borderColor: colors.danger,
+    borderColor: '#F7C4C0',
   },
   chipPressed: {
     opacity: 0.75,
+    transform: [{ scale: 0.97 }],
   },
   chipText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '500',
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
     fontFamily: fonts.medium,
   },
   chipTextSelected: {
-    color: colors.primary,
+    color: colors.primaryDark,
     fontWeight: '700',
     fontFamily: fonts.semibold,
   },

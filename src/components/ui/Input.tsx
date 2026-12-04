@@ -38,7 +38,7 @@ export function Input({
 
 const styles = StyleSheet.create({
   input: {
-    backgroundColor: colors.inverse,
+    backgroundColor: colors.surface2,
     borderWidth: 1.5,
     borderColor: colors.inputBorder,
     borderRadius: radius.md,

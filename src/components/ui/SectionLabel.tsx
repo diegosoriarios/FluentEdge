@@ -17,10 +17,9 @@ export function SectionLabel({ children, tone = 'muted' }: Props) {
 const styles = StyleSheet.create({
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.1,
     marginBottom: spacing.sm,
     fontFamily: fonts.semibold,
   },

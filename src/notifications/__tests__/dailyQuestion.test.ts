@@ -6,7 +6,10 @@ import {
   buildDailyTriggerId,
   buildIosCategoryId,
   buildOpenActionId,
+  buildReviewAnswerActionId,
+  buildReviewOpenActionId,
   buildTestNotification,
+  assignReviewDays,
   dailyTriggerTimestamp,
   isDailyTriggerId,
   nextOccurrence,
@@ -14,6 +17,7 @@ import {
   refreshDailyNotification,
 } from '../dailyQuestion';
 import type { DailyQuestionRecord } from '../../data/questions';
+import type { ReviewQuestionRecord } from '../../data/reviewQuestionsRepo';
 import { clearSqlResponses, mockSqlResponse, sqlCalls } from '../../test/sqlMock';
 
 const notifeeMock = notifee as unknown as Record<string, jest.Mock>;
@@ -59,6 +63,70 @@ describe('press action ids', () => {
 
   it('recognizes the study reminder press action', () => {
     expect(parsePressAction('open-study')).toEqual({ kind: 'study' });
+  });
+
+  it('round-trips review answer and open ids', () => {
+    const answerId = buildReviewAnswerActionId('rq1', 'm1', 2);
+    expect(answerId).toBe('review-answer|rq1|m1|2');
+    expect(parsePressAction(answerId)).toEqual({
+      kind: 'review-answer',
+      reviewQuestionId: 'rq1',
+      mistakeId: 'm1',
+      index: 2,
+    });
+    const openId = buildReviewOpenActionId('rq1');
+    expect(parsePressAction(openId)).toEqual({
+      kind: 'open-review',
+      reviewQuestionId: 'rq1',
+    });
+  });
+});
+
+describe('assignReviewDays', () => {
+  const now = new Date(2026, 8, 12, 10, 0, 0).getTime();
+  const review = (
+    id: string,
+    dueAt: number,
+  ): ReviewQuestionRecord => ({
+    id,
+    mistakeId: `m_${id}`,
+    question: 'q',
+    options: ['a', 'b', 'c'],
+    answerIndex: 1,
+    explanation: 'e',
+    dueAt,
+    createdAt: now,
+    chosenIndex: null,
+    answeredAt: null,
+    viewedAt: null,
+  });
+
+  it('places due-today reviews on day 0', () => {
+    const map = assignReviewDays([review('a', now)], now);
+    expect(map.get(0)?.id).toBe('a');
+  });
+
+  it('places future reviews on their due day', () => {
+    const map = assignReviewDays(
+      [review('a', new Date(2026, 8, 15, 10, 0, 0).getTime())],
+      now,
+    );
+    expect(map.get(3)?.id).toBe('a');
+  });
+
+  it('spills two reviews due the same day onto consecutive days', () => {
+    const due = new Date(2026, 8, 13, 10, 0, 0).getTime();
+    const map = assignReviewDays([review('a', due), review('b', due)], now);
+    expect(map.get(1)?.id).toBe('a');
+    expect(map.get(2)?.id).toBe('b');
+  });
+
+  it('ignores reviews beyond the window', () => {
+    const map = assignReviewDays(
+      [review('a', new Date(2026, 9, 20, 10, 0, 0).getTime())],
+      now,
+    );
+    expect(map.size).toBe(0);
   });
 });
 

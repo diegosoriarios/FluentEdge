@@ -49,11 +49,11 @@ export function Button({
       ]}>
       {variant === 'primary' ? (
         <LinearGradient
-          colors={[colors.primary, colors.violet]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
+          colors={[colors.primary, colors.sun]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.buttonKinetic}>
-          {loading ? <ActivityIndicator color={colors.text} /> : label}
+          {loading ? <ActivityIndicator color={colors.onAccent} /> : label}
         </LinearGradient>
       ) : (
         <View
@@ -71,46 +71,45 @@ export function Button({
 
 const styles = StyleSheet.create({
   buttonWrap: {
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   buttonKinetic: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 50,
+    minHeight: 54,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.primaryDark,
+    paddingVertical: 15,
   },
   buttonFlat: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 50,
+    minHeight: 54,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    borderRadius: radius.md,
+    paddingVertical: 15,
+    borderRadius: radius.lg,
   },
   buttonSecondary: {
-    backgroundColor: colors.glass,
-    borderWidth: 1,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
     borderColor: colors.borderBright,
   },
   buttonDanger: {
     backgroundColor: colors.dangerSoft,
-    borderWidth: 1,
-    borderColor: colors.danger + '55',
+    borderWidth: 1.5,
+    borderColor: colors.danger + '66',
   },
   buttonDisabled: {
-    opacity: 0.45,
+    opacity: 0.5,
   },
   buttonPressed: {
-    opacity: 0.8,
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
   },
   buttonText: {
-    color: colors.text,
+    color: colors.onAccent,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     fontFamily: fonts.semibold,
   },
   buttonTextSecondary: {

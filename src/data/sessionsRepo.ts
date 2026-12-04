@@ -19,6 +19,9 @@ type SessionRow = {
   exercise_json?: string | null;
   chosen_index?: number | null;
   mistake_id?: string | null;
+  round_id?: string | null;
+  round_index?: number | null;
+  round_size?: number | null;
 };
 
 function parseExercise(json: string | null): MultipleChoiceExercise | null {
@@ -45,19 +48,29 @@ function rowToSession(row: SessionRow): SessionSummary {
     exercise: parseExercise(row.exercise_json ?? null),
     chosenIndex: row.chosen_index ?? null,
     mistakeId: row.mistake_id ?? null,
+    roundId: row.round_id ?? null,
+    roundIndex: row.round_index ?? null,
+    roundSize: row.round_size ?? null,
   };
 }
+
+export type SessionInsertOptions = {
+  mistakeId?: string | null;
+  roundId?: string | null;
+  roundIndex?: number | null;
+  roundSize?: number | null;
+};
 
 export async function insertSession(
   id: string,
   prompt: string,
   type: ExerciseType = 'paragraph',
   exercise: MultipleChoiceExercise | null = null,
-  mistakeId: string | null = null,
+  options: SessionInsertOptions = {},
 ): Promise<void> {
   const db = await getDb();
   await db.executeSql(
-    'INSERT INTO sessions (id, created_at, prompt, response, evaluation_json, type, exercise_json, chosen_index, mistake_id) VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?)',
+    'INSERT INTO sessions (id, created_at, prompt, response, evaluation_json, type, exercise_json, chosen_index, mistake_id, round_id, round_index, round_size) VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?, ?)',
     [
       id,
       Date.now(),
@@ -65,7 +78,10 @@ export async function insertSession(
       '',
       type,
       exercise ? JSON.stringify(exercise) : null,
-      mistakeId,
+      options.mistakeId ?? null,
+      options.roundId ?? null,
+      options.roundIndex ?? null,
+      options.roundSize ?? null,
     ],
   );
 }
@@ -174,7 +190,7 @@ export async function getRecentSessions(
 ): Promise<SessionSummary[]> {
   const db = await getDb();
   const [result] = await db.executeSql(
-    'SELECT id, created_at, response, evaluation_json, type, exercise_json, chosen_index, mistake_id FROM sessions ORDER BY created_at DESC LIMIT ?',
+    'SELECT id, created_at, response, evaluation_json, type, exercise_json, chosen_index, mistake_id, round_id, round_index, round_size FROM sessions ORDER BY created_at DESC LIMIT ?',
     [limit],
   );
   const rows: SessionSummary[] = [];
@@ -192,6 +208,9 @@ export async function getRecentSessions(
       exercise: parseExercise(row.exercise_json ?? null),
       chosenIndex: row.chosen_index ?? null,
       mistakeId: row.mistake_id ?? null,
+      roundId: row.round_id ?? null,
+      roundIndex: row.round_index ?? null,
+      roundSize: row.round_size ?? null,
     });
   }
   return rows;
@@ -311,4 +330,19 @@ export async function getWeeklyRecap(now = Date.now()): Promise<WeeklyRecap> {
     topErrorType,
     streakDays: stats.streakDays,
   };
+}
+
+export async function listSessionsForRound(
+  roundId: string,
+): Promise<SessionSummary[]> {
+  const db = await getDb();
+  const [result] = await db.executeSql(
+    'SELECT * FROM sessions WHERE round_id = ? ORDER BY round_index ASC, created_at ASC',
+    [roundId],
+  );
+  const rows: SessionSummary[] = [];
+  for (let i = 0; i < result.rows.length; i += 1) {
+    rows.push(rowToSession(result.rows.item(i) as SessionRow));
+  }
+  return rows;
 }

@@ -22,9 +22,17 @@ import { GOAL_LABELS } from '../../data/prompts';
 import { getPromptForProfile } from '../../data/prompts';
 import {
   countDueMistakes,
+  getActiveRound,
+  getNextDueReviewQuestion,
   insertSession,
   listDueMistakes,
+  listSessionsForRound,
 } from '../../data';
+import { ensureReviewQuestions } from '../../services/reviewQuestions';
+import {
+  prepareNextRoundQuestion,
+  startRound as startRoundFlow,
+} from '../../services/rounds';
 import { nextExerciseType } from '../../utils/exercises';
 import {
   prefetchNextExercise,
@@ -56,6 +64,9 @@ export function HomeScreen({ navigation }: Props) {
   const [generating, setGenerating] = useState(false);
   const [dueCount, setDueCount] = useState(0);
   const [startingReview, setStartingReview] = useState(false);
+  const [activeRound, setActiveRound] = useState<
+    Awaited<ReturnType<typeof getActiveRound>>
+  >(null);
   const modelReady = modelState === 'ready';
 
   useFocusEffect(
@@ -64,11 +75,15 @@ export function HomeScreen({ navigation }: Props) {
       countDueMistakes()
         .then(setDueCount)
         .catch(() => {});
+      getActiveRound()
+        .then(setActiveRound)
+        .catch(() => {});
       let cancelled = false;
       (async () => {
         const summary = await reloadWeakSpots();
         if (!cancelled && modelReady && profile) {
           prefetchNextExercise(profile, summary).catch(() => {});
+          ensureReviewQuestions(profile).catch(() => {});
           const [mistake] = await listDueMistakes(1).catch(() => []);
           if (mistake && !cancelled) {
             prefetchReviewQuestion(
@@ -78,6 +93,7 @@ export function HomeScreen({ navigation }: Props) {
                 originalPhrase: mistake.originalPhrase,
                 correctedPhrase: mistake.correctedPhrase,
                 explanation: mistake.explanation,
+                sourceQuestion: mistake.sourceQuestion,
               },
               profile,
             ).catch(() => {});
@@ -101,22 +117,31 @@ export function HomeScreen({ navigation }: Props) {
         setDueCount(0);
         return;
       }
+      const persisted = await getNextDueReviewQuestion();
       const mistakeInput = {
         errorType: mistake.errorType,
         originalPhrase: mistake.originalPhrase,
         correctedPhrase: mistake.correctedPhrase,
         explanation: mistake.explanation,
+        sourceQuestion: mistake.sourceQuestion,
       };
       const exercise =
-        takeCachedReviewQuestion(mistake.id, profile) ??
-        (await generateClozeReviewQuestion(mistakeInput, profile));
+        persisted != null
+          ? {
+              question: persisted.question,
+              options: persisted.options,
+              answerIndex: persisted.answerIndex,
+              explanation: persisted.explanation,
+            }
+          : takeCachedReviewQuestion(mistake.id, profile) ??
+            (await generateClozeReviewQuestion(mistakeInput, profile));
       const sessionId = createId('s_');
       await insertSession(
         sessionId,
         exercise.question,
         'multiple_choice',
         exercise,
-        mistake.id,
+        { mistakeId: persisted?.mistakeId ?? mistake.id },
       );
       navigation.navigate('Exercise', { sessionId });
     } catch (error) {
@@ -128,6 +153,43 @@ export function HomeScreen({ navigation }: Props) {
       );
     } finally {
       setStartingReview(false);
+    }
+  };
+
+  const beginRound = async () => {
+    if (!profile || !modelReady || generating) {
+      return;
+    }
+    setGenerating(true);
+    try {
+      if (activeRound) {
+        const sessions = await listSessionsForRound(activeRound.id);
+        const current = sessions.find(
+          session => session.roundIndex === activeRound.answered,
+        );
+        const sessionId =
+          current?.id
+          ?? (await prepareNextRoundQuestion(
+            activeRound.id,
+            profile,
+            weakSpotsSummary,
+          ));
+        navigation.navigate('Exercise', { sessionId });
+        return;
+      }
+      const started = await startRoundFlow(
+        profile,
+        weakSpotsSummary,
+        topErrorTypes[0]?.type ?? null,
+      );
+      navigation.navigate('Exercise', { sessionId: started.sessionId });
+    } catch (error) {
+      Alert.alert(
+        'Could not start a round',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -172,14 +234,14 @@ export function HomeScreen({ navigation }: Props) {
   };
 
   return (
-    <Screen title="FluentEdge" subtitle="Practice makes progress">
+    <Screen title="Ready to learn?" subtitle="Small rounds, big progress ✨">
       {!modelReady ? (
         <Card tone="primary" gap={spacing.xs} style={styles.banner}>
           <AppText variant="body" tone="primary" style={styles.accent}>
-            AI model not downloaded
+            Your AI tutor isn’t downloaded yet
           </AppText>
           <AppText variant="bodySmall" tone="muted">
-            Download the on-device model in Settings to start practicing.
+            Grab the on-device model in Settings to start your first round.
           </AppText>
         </Card>
       ) : null}
@@ -204,11 +266,11 @@ export function HomeScreen({ navigation }: Props) {
         <Card tone="primary" style={styles.reviewCard}>
           <View style={styles.reviewText}>
             <AppText variant="body" tone="primary" style={styles.accent}>
-              Review due
+              Review time!
             </AppText>
             <AppText variant="bodySmall" tone="muted">
-              {dueCount} mistake{dueCount === 1 ? '' : 's'}{' '}
-              {dueCount === 1 ? 'is' : 'are'} ready — fix it before it sticks.
+              {dueCount} weak spot{dueCount === 1 ? '' : 's'} ready — a quick
+              review now makes them stick.
             </AppText>
           </View>
           <Button
@@ -222,7 +284,7 @@ export function HomeScreen({ navigation }: Props) {
       ) : null}
       {topErrorTypes.length > 0 ? (
         <View style={styles.section}>
-          <SectionLabel>Weak spots</SectionLabel>
+          <SectionLabel>Your growth areas</SectionLabel>
           <Row wrap>
             {topErrorTypes.map(error => (
               <Chip
@@ -234,7 +296,7 @@ export function HomeScreen({ navigation }: Props) {
         </View>
       ) : null}
       <Card gap={spacing.sm} style={styles.promptCard}>
-        <SectionLabel>Today&apos;s focus</SectionLabel>
+        <SectionLabel>Today’s focus</SectionLabel>
         <AppText variant="heading">
           {profile ? GOAL_LABELS[profile.goal] : '—'}
         </AppText>
@@ -244,15 +306,30 @@ export function HomeScreen({ navigation }: Props) {
           </AppText>
         ) : (
           <AppText variant="bodySmall" tone="muted">
-            Complete your first exercise.
+            Your first round is waiting.
           </AppText>
         )}
       </Card>
       <Button
-        title={generating ? 'Preparing…' : 'Start exercise'}
-        onPress={startExercise}
+        title={
+          generating
+            ? 'Preparing…'
+            : activeRound
+              ? `Resume round (${Math.min(activeRound.answered, 2) + 1}/${
+                  activeRound.size
+                })`
+              : 'Start a quick round'
+        }
+        onPress={beginRound}
         disabled={!modelReady || profile == null}
         loading={generating}
+      />
+      <Button
+        title="Free writing practice"
+        variant="secondary"
+        onPress={startExercise}
+        disabled={!modelReady || profile == null || generating}
+        style={styles.secondaryAction}
       />
     </Screen>
   );
@@ -309,5 +386,8 @@ const styles = StyleSheet.create({
   },
   promptCard: {
     marginBottom: spacing.lg,
+  },
+  secondaryAction: {
+    marginTop: spacing.sm,
   },
 });

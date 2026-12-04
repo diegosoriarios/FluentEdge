@@ -13,6 +13,7 @@ export type MistakeRecord = {
   correctedPhrase: string;
   explanation: string;
   quickTip: string;
+  sourceQuestion: string | null;
   timesSeen: number;
   firstSeenAt: number;
   lastSeenAt: number;
@@ -29,6 +30,7 @@ type MistakeRow = {
   corrected_phrase: string;
   explanation: string;
   quick_tip: string;
+  source_question: string | null;
   times_seen: number;
   first_seen_at: number;
   last_seen_at: number;
@@ -45,6 +47,7 @@ function rowToMistake(row: MistakeRow): MistakeRecord {
     correctedPhrase: row.corrected_phrase,
     explanation: row.explanation,
     quickTip: row.quick_tip,
+    sourceQuestion: row.source_question ?? null,
     timesSeen: row.times_seen,
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
@@ -80,9 +83,14 @@ export function nextReviewState(
   return { intervalIndex, lapses, dueAt };
 }
 
+export type CorrectionSource = {
+  sourceQuestion?: string | null;
+};
+
 export async function upsertFromCorrections(
   corrections: Correction[],
   now = Date.now(),
+  source: CorrectionSource = {},
 ): Promise<void> {
   if (corrections.length === 0) {
     return;
@@ -107,12 +115,17 @@ export async function upsertFromCorrections(
     if (result.rows.length > 0) {
       const row = result.rows.item(0) as MistakeRow;
       await db.executeSql(
-        'UPDATE mistakes SET times_seen = times_seen + 1, last_seen_at = ?, due_at = ? WHERE id = ?',
-        [now, now + REVIEW_INTERVAL_DAYS[0] * DAY_MS, row.id],
+        'UPDATE mistakes SET times_seen = times_seen + 1, last_seen_at = ?, due_at = ?, interval_index = 0, lapses = lapses + 1, source_question = COALESCE(?, source_question) WHERE id = ?',
+        [
+          now,
+          now + REVIEW_INTERVAL_DAYS[0] * DAY_MS,
+          source.sourceQuestion ?? null,
+          row.id,
+        ],
       );
     } else {
       await db.executeSql(
-        'INSERT INTO mistakes (id, dedupe_key, error_type, original_phrase, corrected_phrase, explanation, quick_tip, times_seen, first_seen_at, last_seen_at, interval_index, lapses, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 0, 0, ?)',
+        'INSERT INTO mistakes (id, dedupe_key, error_type, original_phrase, corrected_phrase, explanation, quick_tip, source_question, times_seen, first_seen_at, last_seen_at, interval_index, lapses, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 0, 0, ?)',
         [
           createId('m_'),
           key,
@@ -121,6 +134,7 @@ export async function upsertFromCorrections(
           corrected,
           correction.explanation,
           correction.quick_tip,
+          source.sourceQuestion ?? null,
           now,
           now,
           now + REVIEW_INTERVAL_DAYS[0] * DAY_MS,
@@ -180,4 +194,50 @@ export async function recordReviewOutcome(
     'UPDATE mistakes SET interval_index = ?, lapses = ?, due_at = ? WHERE id = ?',
     [next.intervalIndex, next.lapses, next.dueAt, id],
   );
+}
+
+export async function listUpcomingMistakes(
+  limit: number,
+  until = Date.now(),
+  now = Date.now(),
+): Promise<MistakeRecord[]> {
+  const db = await getDb();
+  const [result] = await db.executeSql(
+    'SELECT * FROM mistakes WHERE due_at > ? AND due_at <= ? ORDER BY due_at ASC, times_seen DESC, lapses DESC LIMIT ?',
+    [now, until, limit],
+  );
+  const mistakes: MistakeRecord[] = [];
+  for (let i = 0; i < result.rows.length; i += 1) {
+    mistakes.push(rowToMistake(result.rows.item(i) as MistakeRow));
+  }
+  return mistakes;
+}
+
+export type ReviewPlanSummary = {
+  dueCount: number;
+  nextDueAt: number | null;
+  masteredCount: number;
+};
+
+export async function getReviewPlanSummary(
+  now = Date.now(),
+): Promise<ReviewPlanSummary> {
+  const db = await getDb();
+  const [dueResult] = await db.executeSql(
+    'SELECT COUNT(*) AS count FROM mistakes WHERE due_at <= ?',
+    [now],
+  );
+  const [nextResult] = await db.executeSql(
+    'SELECT MIN(due_at) AS next_at FROM mistakes WHERE due_at > ?',
+    [now],
+  );
+  const [masteredResult] = await db.executeSql(
+    'SELECT COUNT(*) AS count FROM mistakes WHERE interval_index >= ?',
+    [REVIEW_INTERVAL_DAYS.length - 1],
+  );
+  return {
+    dueCount: dueResult.rows.item(0)?.count ?? 0,
+    nextDueAt: nextResult.rows.item(0)?.next_at ?? null,
+    masteredCount: masteredResult.rows.item(0)?.count ?? 0,
+  };
 }

@@ -16,10 +16,10 @@ export function StreakCard({ streakDays, practiceDays, style }: Props) {
   const practicedToday = activity[activity.length - 1] ?? false;
 
   const caption = practicedToday
-    ? 'Practiced today — nice!'
+    ? 'You showed up today! 🔥'
     : streakDays > 0
-      ? 'Practice today to keep it going'
-      : 'Finish an exercise to start a streak';
+      ? 'One quick round keeps it alive'
+      : 'One tiny lesson starts the streak ✨';
 
   return (
     <Card style={[styles.card, style]}>
@@ -69,6 +69,8 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.sunSoft,
+    borderColor: '#FBE3A2',
   },
   badge: {
     width: 48,

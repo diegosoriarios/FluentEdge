@@ -13,6 +13,7 @@ import { exerciseTypeLabel } from '../../utils/exercises';
 import { formatDateTime } from '../../utils/format';
 import { WeeklyRecapCard } from './WeeklyRecapCard';
 import { QuestionHistoryList } from './QuestionHistoryList';
+import { RoundHistoryList } from './RoundHistoryList';
 import type {
   MainTabParamList,
   RootStackParamList,
@@ -24,10 +25,11 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
-type HistoryTab = 'sessions' | 'questions';
+type HistoryTab = 'sessions' | 'rounds' | 'questions';
 
 const HISTORY_TAB_LABELS: Record<HistoryTab, string> = {
   sessions: 'Sessions',
+  rounds: 'Rounds',
   questions: 'Questions',
 };
 
@@ -171,6 +173,8 @@ export function ProgressScreen({ navigation }: Props) {
             contentContainerStyle={styles.listContent}
           />
         </>
+      ) : tab === 'rounds' ? (
+        <RoundHistoryList />
       ) : (
         <QuestionHistoryList />
       )}

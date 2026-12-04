@@ -40,22 +40,22 @@ const MONO_FAMILY = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 const variantStyles = StyleSheet.create({
   display: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '800',
     fontFamily: fonts.extrabold,
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
     color: colors.text,
   },
   stat: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
     fontFamily: fonts.extrabold,
     color: colors.text,
   },
   hero: {
-    fontSize: 34,
-    fontWeight: '700',
-    fontFamily: fonts.bold,
+    fontSize: 38,
+    fontWeight: '800',
+    fontFamily: fonts.extrabold,
     color: colors.text,
   },
   heading: {
@@ -89,10 +89,9 @@ const variantStyles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.2,
   },
   verdict: {
     fontSize: 17,

@@ -1,5 +1,10 @@
 import notifee, { EventType } from '@notifee/react-native';
-import { recordDailyAnswer } from '../data';
+import {
+  getReviewQuestion,
+  recordDailyAnswer,
+  recordReviewAnswer,
+  recordReviewOutcome,
+} from '../data';
 import { parsePressAction } from './dailyQuestion';
 
 notifee.onBackgroundEvent(async ({ type, detail }) => {
@@ -7,11 +12,18 @@ notifee.onBackgroundEvent(async ({ type, detail }) => {
     return;
   }
   const action = parsePressAction(detail.pressAction?.id);
-  if (action?.kind !== 'answer') {
+  if (action?.kind !== 'answer' && action?.kind !== 'review-answer') {
     return;
   }
   try {
-    await recordDailyAnswer(action.questionId, action.index);
+    if (action.kind === 'answer') {
+      await recordDailyAnswer(action.questionId, action.index);
+    } else {
+      const question = await getReviewQuestion(action.reviewQuestionId);
+      const correct = question?.answerIndex === action.index;
+      await recordReviewAnswer(action.reviewQuestionId, action.index);
+      await recordReviewOutcome(action.mistakeId, correct);
+    }
     const notificationId = detail.notification?.id;
     if (notificationId) {
       await notifee.cancelDisplayedNotification(notificationId);

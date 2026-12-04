@@ -1,25 +1,35 @@
+import { Platform } from 'react-native';
+
 export const colors = {
-  bg: '#0B0F19',
-  card: '#111827',
-  surface2: '#1E293B',
-  border: '#FFFFFF14',
-  borderBright: '#FFFFFF1F',
-  text: '#F8FAFC',
-  textMuted: '#94A3B8',
-  subdued: '#64748B',
-  primary: '#6366F1',
-  primaryDark: '#4F46E5',
-  primarySoft: '#6366F126',
+  bg: '#FFF7F0',
+  card: '#FFFFFF',
+  surface2: '#FFF0E6',
+  border: '#F0E2D6',
+  borderBright: '#E6D3C3',
+  text: '#2B2440',
+  textMuted: '#6F667C',
+  subdued: '#A69BB0',
+  primary: '#E5484D',
+  primaryDark: '#C93B40',
+  primarySoft: '#FFE4E1',
   violet: '#8B5CF6',
-  streak: '#FB923C',
-  streakSoft: '#FB923C26',
-  success: '#10B981',
-  successSoft: '#10B98126',
-  danger: '#F87171',
-  dangerSoft: '#F871711F',
-  inverse: '#0F172A',
-  inputBorder: '#334155',
-  glass: 'rgba(30, 41, 59, 0.6)',
+  teal: '#14B8A6',
+  tealSoft: '#D9F7F2',
+  sun: '#FBBF24',
+  sunSoft: '#FEF3C7',
+  lavender: '#A78BFA',
+  lavenderSoft: '#EDE9FE',
+  streak: '#F59E0B',
+  streakSoft: '#FEF3C7',
+  success: '#12A594',
+  successSoft: '#D9F5F0',
+  danger: '#E5484D',
+  dangerSoft: '#FFE3E0',
+  inverse: '#2B2440',
+  onAccent: '#FFFFFF',
+  terminal: '#231F33',
+  inputBorder: '#E7DCD2',
+  glass: 'rgba(255, 255, 255, 0.72)',
 };
 
 export const spacing = {
@@ -31,15 +41,18 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 8,
-  md: 16,
-  lg: 24,
+  sm: 12,
+  md: 20,
+  lg: 28,
 };
 
+const fontFamily = (name: string): string | undefined =>
+  Platform.OS === 'ios' ? undefined : name;
+
 export const fonts = {
-  regular: 'PlusJakartaSans-Regular',
-  medium: 'PlusJakartaSans-Medium',
-  semibold: 'PlusJakartaSans-SemiBold',
-  bold: 'PlusJakartaSans-Bold',
-  extrabold: 'PlusJakartaSans-ExtraBold',
+  regular: fontFamily('PlusJakartaSans-Regular'),
+  medium: fontFamily('PlusJakartaSans-Medium'),
+  semibold: fontFamily('PlusJakartaSans-SemiBold'),
+  bold: fontFamily('PlusJakartaSans-Bold'),
+  extrabold: fontFamily('PlusJakartaSans-ExtraBold'),
 };

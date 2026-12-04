@@ -107,6 +107,9 @@ describe('sessionsRepo', () => {
       'multiple_choice',
       JSON.stringify(exercise),
       null,
+      null,
+      null,
+      null,
     ]);
   });
 
@@ -119,6 +122,9 @@ describe('sessionsRepo', () => {
       'Write about your day.',
       '',
       'paragraph',
+      null,
+      null,
+      null,
       null,
       null,
     ]);

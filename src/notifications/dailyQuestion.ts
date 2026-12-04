@@ -12,13 +12,18 @@ import {
   ensureQuestionsSeeded,
   getAnsweredDailyQuestions,
   getDailyQuestionWindow,
+  getRecentErrorTypeLists,
   getUnansweredDailyQuestions,
   insertGeneratedDailyQuestion,
+  listScheduledReviewQuestions,
 } from '../data';
 import type { DailyQuestionRecord } from '../data/questions';
+import type { ReviewQuestionRecord } from '../data/reviewQuestionsRepo';
+import { summarizeWeakSpotsFromLists } from '../ai/adaptive';
 import { generateDailyQuestion } from '../ai/tutor';
 import type { Profile } from '../navigation/types';
 import { logDebug } from '../services/debugLog';
+import { ensureReviewQuestions } from '../services/reviewQuestions';
 import { runScheduledExclusively, verifyTriggersRegistered } from './scheduler';
 
 export const DAILY_NOTIFICATION_ID = 'daily-practice';
@@ -47,6 +52,13 @@ export function isDailyTriggerId(id: string): boolean {
 export type PressActionPayload =
   | { kind: 'answer'; questionId: string; index: number }
   | { kind: 'open'; questionId: string }
+  | {
+      kind: 'review-answer';
+      reviewQuestionId: string;
+      mistakeId: string;
+      index: number;
+    }
+  | { kind: 'open-review'; reviewQuestionId: string }
   | { kind: 'study' };
 
 export function buildAnswerActionId(
@@ -58,6 +70,18 @@ export function buildAnswerActionId(
 
 export function buildOpenActionId(questionId: string): string {
   return `open|${questionId}`;
+}
+
+export function buildReviewAnswerActionId(
+  reviewQuestionId: string,
+  mistakeId: string,
+  index: number,
+): string {
+  return `review-answer|${reviewQuestionId}|${mistakeId}|${index}`;
+}
+
+export function buildReviewOpenActionId(reviewQuestionId: string): string {
+  return `open-review|${reviewQuestionId}`;
 }
 
 export function parsePressAction(
@@ -78,6 +102,20 @@ export function parsePressAction(
   }
   if (parts[0] === 'open' && parts.length === 2) {
     return { kind: 'open', questionId: parts[1] };
+  }
+  if (parts[0] === 'review-answer' && parts.length === 4) {
+    const index = Number.parseInt(parts[3], 10);
+    if (Number.isInteger(index) && index >= 0) {
+      return {
+        kind: 'review-answer',
+        reviewQuestionId: parts[1],
+        mistakeId: parts[2],
+        index,
+      };
+    }
+  }
+  if (parts[0] === 'open-review' && parts.length === 2) {
+    return { kind: 'open-review', reviewQuestionId: parts[1] };
   }
   return null;
 }
@@ -159,22 +197,72 @@ function questionNotification(
   };
 }
 
+function reviewNotification(
+  id: string,
+  title: string,
+  question: ReviewQuestionRecord,
+  categoryId: string,
+): Notification {
+  return {
+    id,
+    title,
+    body: question.question,
+    android: {
+      channelId: ANDROID_CHANNEL_ID,
+      smallIcon: 'ic_notification',
+      pressAction: {
+        id: buildReviewOpenActionId(question.id),
+        launchActivity: 'default',
+      },
+      actions: question.options.map((option, index) => ({
+        title: option,
+        pressAction: {
+          id: buildReviewAnswerActionId(
+            question.id,
+            question.mistakeId,
+            index,
+          ),
+        },
+      })),
+    },
+    ios: {
+      categoryId,
+    },
+  };
+}
+
+type CategoryAction = { id: string; title: string };
+
 async function registerIosCategories(
-  entries: { id: string; question: DailyQuestionRecord }[],
+  entries: { id: string; actions: CategoryAction[] }[],
 ): Promise<void> {
   if (Platform.OS !== 'ios' || entries.length === 0) {
     return;
   }
   await notifee.setNotificationCategories(
-    entries.map(({ id, question }) => ({
+    entries.map(({ id, actions }) => ({
       id,
-      actions: question.options.map((option, index) => ({
-        id: buildAnswerActionId(question.id, index),
-        title: option,
+      actions: actions.map(action => ({
+        id: action.id,
+        title: action.title,
         foreground: false,
       })),
     })),
   );
+}
+
+function dailyCategoryActions(question: DailyQuestionRecord): CategoryAction[] {
+  return question.options.map((option, index) => ({
+    id: buildAnswerActionId(question.id, index),
+    title: option,
+  }));
+}
+
+function reviewCategoryActions(question: ReviewQuestionRecord): CategoryAction[] {
+  return question.options.map((option, index) => ({
+    id: buildReviewAnswerActionId(question.id, question.mistakeId, index),
+    title: option,
+  }));
 }
 
 async function cancelDailyTriggers(): Promise<void> {
@@ -192,12 +280,13 @@ async function cancelDailyTriggers(): Promise<void> {
 async function topUpQuestionPool(
   profile: Profile,
   deficit: number,
+  weakSpotsSummary = '',
 ): Promise<number> {
   const target = Math.min(deficit, MAX_GENERATED_PER_REPLENISH);
   let inserted = 0;
   for (let attempt = 0; attempt < target; attempt += 1) {
     try {
-      const question = await generateDailyQuestion(profile);
+      const question = await generateDailyQuestion(profile, weakSpotsSummary);
       if (!question) {
         logDebug(LOG_TAG, 'model did not return a multiple-choice question');
         break;
@@ -219,18 +308,57 @@ async function topUpQuestionPool(
   return inserted;
 }
 
-async function topUpPoolIfThin(profile: Profile | null): Promise<void> {
+async function topUpPoolIfThin(
+  profile: Profile | null,
+  weakSpotsSummary = '',
+): Promise<void> {
   if (!profile) {
     return;
   }
   try {
     const unanswered = await countUnansweredDailyQuestions();
     if (unanswered < DAILY_WINDOW_DAYS) {
-      await topUpQuestionPool(profile, DAILY_WINDOW_DAYS - unanswered);
+      await topUpQuestionPool(
+        profile,
+        DAILY_WINDOW_DAYS - unanswered,
+        weakSpotsSummary,
+      );
     }
   } catch (error) {
     logDebug(LOG_TAG, 'daily question pool top-up failed', error);
   }
+}
+
+type ScheduledItem =
+  | { kind: 'daily'; question: DailyQuestionRecord }
+  | { kind: 'review'; question: ReviewQuestionRecord };
+
+function localDayStart(timestamp: number): number {
+  const date = new Date(timestamp);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+export function assignReviewDays(
+  reviews: ReviewQuestionRecord[],
+  now = Date.now(),
+  windowDays = DAILY_WINDOW_DAYS,
+): Map<number, ReviewQuestionRecord> {
+  const assigned = new Map<number, ReviewQuestionRecord>();
+  const used = new Set<number>();
+  const today = localDayStart(now);
+  for (const review of reviews) {
+    const dueDay = localDayStart(review.dueAt);
+    let day = Math.max(0, Math.round((dueDay - today) / 86_400_000));
+    while (day < windowDays && used.has(day)) {
+      day += 1;
+    }
+    if (day < windowDays) {
+      used.add(day);
+      assigned.set(day, review);
+    }
+  }
+  return assigned;
 }
 
 export async function refreshDailyNotification(
@@ -240,9 +368,27 @@ export async function refreshDailyNotification(
 ): Promise<DailyQuestionRecord | null> {
   return runScheduledExclusively(async () => {
     await ensureQuestionsSeeded();
-    await topUpPoolIfThin(profile);
+    let weakSpotsSummary = '';
+    if (profile) {
+      try {
+        const lists = await getRecentErrorTypeLists(20);
+        weakSpotsSummary = summarizeWeakSpotsFromLists(lists);
+      } catch (error) {
+        logDebug(LOG_TAG, 'weak spot summary failed', error);
+      }
+      await ensureReviewQuestions(profile).catch(error => {
+        logDebug(LOG_TAG, 'review question top-up failed', error);
+      });
+    }
+    await topUpPoolIfThin(profile, weakSpotsSummary);
     const window = await getDailyQuestionWindow(DAILY_WINDOW_DAYS);
-    if (window.length === 0) {
+    const reviews = await listScheduledReviewQuestions(
+      DAILY_WINDOW_DAYS,
+      dailyTriggerTimestamp(hour, minute, DAILY_WINDOW_DAYS) + 86_400_000,
+    ).catch(() => []);
+    const reviewByDay = assignReviewDays(reviews);
+
+    if (window.length === 0 && reviewByDay.size === 0) {
       logDebug(
         LOG_TAG,
         'no daily questions available — nothing scheduled',
@@ -250,43 +396,82 @@ export async function refreshDailyNotification(
       return null;
     }
 
-    await registerIosCategories(
-      window.map((question, index) => ({
-        id: buildIosCategoryId(index),
-        question,
-      })),
-    );
     await ensureAndroidChannel();
     await cancelDailyTriggers();
+
+    const scheduled: (ScheduledItem | null)[] = [];
+    for (let day = 0; day < DAILY_WINDOW_DAYS; day += 1) {
+      const review = reviewByDay.get(day);
+      if (review) {
+        scheduled.push({ kind: 'review', question: review });
+      } else if (window.length > 0) {
+        scheduled.push({
+          kind: 'daily',
+          question: window[day % window.length],
+        });
+      } else {
+        scheduled.push(null);
+      }
+    }
+
+    await registerIosCategories(
+      scheduled.flatMap((item, day) =>
+        item
+          ? [
+              {
+                id: buildIosCategoryId(day),
+                actions:
+                  item.kind === 'review'
+                    ? reviewCategoryActions(item.question)
+                    : dailyCategoryActions(item.question),
+              },
+            ]
+          : [],
+      ),
+    );
 
     const first: Date = new Date(
       dailyTriggerTimestamp(hour, minute, 0),
     );
+    let firstDaily: DailyQuestionRecord | null = null;
     for (let day = 0; day < DAILY_WINDOW_DAYS; day += 1) {
-      const question = window[day % window.length];
+      const item = scheduled[day];
+      if (!item) {
+        continue;
+      }
+      if (item.kind === 'daily' && !firstDaily) {
+        firstDaily = item.question;
+      }
       const trigger: TimestampTrigger = {
         type: TriggerType.TIMESTAMP,
         timestamp: dailyTriggerTimestamp(hour, minute, day),
       };
       await notifee.createTriggerNotification(
-        questionNotification(
-          buildDailyTriggerId(day),
-          'Daily grammar practice',
-          question,
-          buildIosCategoryId(day),
-        ),
+        item.kind === 'review'
+          ? reviewNotification(
+              buildDailyTriggerId(day),
+              'Review time',
+              item.question,
+              buildIosCategoryId(day),
+            )
+          : questionNotification(
+              buildDailyTriggerId(day),
+              'Daily grammar practice',
+              item.question,
+              buildIosCategoryId(day),
+            ),
         trigger,
       );
     }
     logDebug(
       LOG_TAG,
-      `daily question window scheduled: ${window.length} questions `
-        + `over ${DAILY_WINDOW_DAYS} days, first at ${first.toISOString()} `
-        + `(question ${window[0].id})`,
+      `daily question window scheduled: ${window.length} questions, `
+        + `${reviewByDay.size} review(s) over ${DAILY_WINDOW_DAYS} days, `
+        + `first at ${first.toISOString()}`,
     );
     await verifyTriggersRegistered(LOG_TAG);
 
-    return window[0];
+    return firstDaily;
   });
 }
 
@@ -315,7 +500,7 @@ export async function sendTestQuestionNotification(): Promise<DailyQuestionRecor
     throw new Error('No question available to send.');
   }
   await registerIosCategories([
-    { id: IOS_CATEGORY_ID, question },
+    { id: IOS_CATEGORY_ID, actions: dailyCategoryActions(question) },
   ]);
   await notifee.displayNotification(buildTestNotification(question));
   return question;

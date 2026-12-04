@@ -19,6 +19,7 @@ type Props = {
   avoidKeyboard?: boolean;
   style?: StyleProp<ViewStyle>;
   onTitleLongPress?: () => void;
+  decorated?: boolean;
 };
 
 export function Screen({
@@ -29,6 +30,7 @@ export function Screen({
   avoidKeyboard = false,
   style,
   onTitleLongPress,
+  decorated = true,
 }: Props) {
   const header =
     title || subtitle ? (
@@ -76,13 +78,25 @@ export function Screen({
     );
   }
 
-  return <SafeAreaView style={styles.safe}>{content}</SafeAreaView>;
+  return (
+    <SafeAreaView style={styles.safe}>
+      {decorated ? (
+        <View pointerEvents="none" style={styles.blobs}>
+          <View style={[styles.blob, styles.blobSun]} />
+          <View style={[styles.blob, styles.blobTeal]} />
+          <View style={[styles.blob, styles.blobLavender]} />
+        </View>
+      ) : null}
+      {content}
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.bg,
+    overflow: 'hidden',
   },
   fill: {
     flex: 1,
@@ -104,5 +118,38 @@ const styles = StyleSheet.create({
   },
   contentFill: {
     flex: 1,
+  },
+  blobs: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  blob: {
+    position: 'absolute',
+    borderRadius: 999,
+    opacity: 0.55,
+  },
+  blobSun: {
+    width: 220,
+    height: 220,
+    backgroundColor: colors.sunSoft,
+    top: -90,
+    right: -70,
+  },
+  blobTeal: {
+    width: 180,
+    height: 180,
+    backgroundColor: colors.tealSoft,
+    top: 220,
+    left: -100,
+  },
+  blobLavender: {
+    width: 160,
+    height: 160,
+    backgroundColor: colors.lavenderSoft,
+    bottom: 40,
+    right: -80,
   },
 });

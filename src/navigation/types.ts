@@ -62,6 +62,25 @@ export type SessionSummary = {
   exercise: MultipleChoiceExercise | null;
   chosenIndex: number | null;
   mistakeId: string | null;
+  roundId: string | null;
+  roundIndex: number | null;
+  roundSize: number | null;
+};
+
+export type RoundRecord = {
+  id: string;
+  createdAt: number;
+  size: number;
+  targetErrorType: string | null;
+  correctCount: number;
+  completedAt: number | null;
+};
+
+export type RoundProgress = RoundRecord & {
+  answered: number;
+  totalCorrect: number;
+  currentIndex: number;
+  isComplete: boolean;
 };
 
 export type RootStackParamList = {
@@ -71,6 +90,8 @@ export type RootStackParamList = {
   Feedback: { sessionId: string };
   SessionDetail: { sessionId: string };
   Lesson: { questionId: string };
+  RoundResult: { roundId: string };
+  Review: { reviewQuestionId: string };
 };
 
 export type OnboardingStackParamList = {

@@ -40,6 +40,7 @@ import {
   evaluateWriting,
   generateClozeReviewQuestion as generateClozeReviewQuestionTutor,
   generateExercise as generateExerciseTutor,
+  generateFollowUpExercise as generateFollowUpExerciseTutor,
   generateMicroLesson as generateMicroLessonTutor,
   isGenerationInFlight,
   releaseModel as releaseTutorModel,
@@ -47,6 +48,7 @@ import {
 import type {
   ClozeMistakeInput,
   EvaluateCallbacks,
+  FollowUpContext,
   GeneratedExercise,
 } from '../ai/tutor';
 import {
@@ -95,6 +97,12 @@ type ModelContextValue = {
   generateExercise: (
     profile: Profile,
     type: ExerciseType,
+    weakSpotsSummary?: string,
+  ) => Promise<GeneratedExercise>;
+  generateFollowUpExercise: (
+    profile: Profile,
+    type: ExerciseType,
+    context: FollowUpContext,
     weakSpotsSummary?: string,
   ) => Promise<GeneratedExercise>;
   generateClozeReviewQuestion: (
@@ -365,6 +373,20 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const generateFollowUpExercise = useCallback(
+    async (
+      profile: Profile,
+      type: ExerciseType,
+      context: FollowUpContext,
+      weakSpotsSummary = '',
+    ) => {
+      return enqueueGeneration(() =>
+        generateFollowUpExerciseTutor(type, context, profile, weakSpotsSummary),
+      );
+    },
+    [],
+  );
+
   const generateClozeReviewQuestion = useCallback(
     async (mistake: ClozeMistakeInput, profile: Profile) => {
       return enqueueGeneration(() =>
@@ -434,6 +456,7 @@ export function ModelProvider({ children }: { children: ReactNode }) {
       evaluate,
       generatePrompt,
       generateExercise,
+      generateFollowUpExercise,
       generateClozeReviewQuestion,
       generateMicroLesson,
     }),
@@ -452,6 +475,7 @@ export function ModelProvider({ children }: { children: ReactNode }) {
         evaluate,
         generatePrompt,
         generateExercise,
+        generateFollowUpExercise,
         generateClozeReviewQuestion,
         generateMicroLesson,
       ],

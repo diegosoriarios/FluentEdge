@@ -6,7 +6,7 @@ import { colors, radius, spacing } from '../../theme';
 type CardProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
-  tone?: 'default' | 'primary' | 'danger';
+  tone?: 'default' | 'primary' | 'danger' | 'teal' | 'sun';
   gap?: number;
 };
 
@@ -18,6 +18,8 @@ export function Card({ children, style, tone = 'default', gap }: CardProps) {
         gap != null && { gap },
         tone === 'primary' && styles.cardPrimary,
         tone === 'danger' && styles.cardDanger,
+        tone === 'teal' && styles.cardTeal,
+        tone === 'sun' && styles.cardSun,
         style,
       ]}>
       {children}
@@ -30,19 +32,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderTopColor: '#FFFFFF2E',
     borderColor: colors.border,
     padding: spacing.md,
-    shadowColor: '#000000',
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#B08968',
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 3,
   },
   cardPrimary: {
-    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    borderColor: '#F7C4C0',
   },
   cardDanger: {
-    borderColor: colors.danger,
+    backgroundColor: colors.dangerSoft,
+    borderColor: '#F7C4C0',
+  },
+  cardTeal: {
+    backgroundColor: colors.tealSoft,
+    borderColor: '#B7EBE3',
+  },
+  cardSun: {
+    backgroundColor: colors.sunSoft,
+    borderColor: '#FBE3A2',
   },
 });

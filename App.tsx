@@ -38,7 +38,7 @@ function App() {
   return (
     <SafeAreaProvider>
       <KeyboardProvider>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
         <ErrorBoundary>
           <ProfileProvider>
             <ModelProvider>

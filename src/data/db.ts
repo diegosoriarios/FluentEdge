@@ -34,6 +34,35 @@ const MIGRATIONS: string[][] = [
     'CREATE INDEX IF NOT EXISTS idx_mistakes_due ON mistakes (due_at)',
     'ALTER TABLE sessions ADD COLUMN mistake_id TEXT',
   ],
+  [
+    `CREATE TABLE IF NOT EXISTS rounds (
+      id TEXT PRIMARY KEY,
+      created_at INTEGER NOT NULL,
+      size INTEGER NOT NULL DEFAULT 3,
+      target_error_type TEXT,
+      correct_count INTEGER NOT NULL DEFAULT 0,
+      completed_at INTEGER
+    )`,
+    'ALTER TABLE sessions ADD COLUMN round_id TEXT',
+    'ALTER TABLE sessions ADD COLUMN round_index INTEGER',
+    'ALTER TABLE sessions ADD COLUMN round_size INTEGER',
+    'ALTER TABLE mistakes ADD COLUMN source_question TEXT',
+    `CREATE TABLE IF NOT EXISTS review_questions (
+      id TEXT PRIMARY KEY,
+      mistake_id TEXT NOT NULL,
+      question TEXT NOT NULL,
+      options_json TEXT NOT NULL,
+      answer_index INTEGER NOT NULL,
+      explanation TEXT NOT NULL,
+      due_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      chosen_index INTEGER,
+      answered_at INTEGER,
+      viewed_at INTEGER
+    )`,
+    'CREATE INDEX IF NOT EXISTS idx_review_questions_due ON review_questions (due_at)',
+    'CREATE INDEX IF NOT EXISTS idx_sessions_round ON sessions (round_id)',
+  ],
 ];
 
 export function getDb(): Promise<SQLite.SQLiteDatabase> {

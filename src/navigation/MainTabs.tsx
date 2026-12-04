@@ -32,10 +32,16 @@ export function MainTabs() {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
+          height: 64,
+          paddingTop: 6,
+          paddingBottom: 8,
         },
         tabBarLabelStyle: {
           fontFamily: fonts.semibold,
           fontSize: 11,
+        },
+        tabBarItemStyle: {
+          borderRadius: 18,
         },
       }}>
       <Tab.Screen

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen } from '../../components/Screen';
+import { RoundHeader } from '../../components/RoundHeader';
 import {
   AnswerChoices,
   AppText,
@@ -12,9 +13,11 @@ import {
 } from '../../components/ui';
 import { spacing } from '../../theme';
 import {
+  getRoundProgress,
   getSession,
   getRecentErrorTypeLists,
   listDueMistakes,
+  recordPendingReviewAnswerForMistake,
   recordReviewOutcome,
   setChosenIndex,
   updateSessionEvaluation,
@@ -28,6 +31,11 @@ import type { EvaluationStage } from '../../ai/tutor';
 import { summarizeWeakSpotsFromLists } from '../../ai/adaptive';
 import { prefetchNextExercise } from '../../services/exerciseCache';
 import { prefetchReviewQuestion } from '../../services/reviewCache';
+import {
+  finishRound,
+  prepareNextRoundQuestion,
+  recordRoundAnswerMistake,
+} from '../../services/rounds';
 import { useProfile } from '../../context/ProfileContext';
 import { useRecentSessions, useWeakSpots } from '../../hooks/useSessionData';
 import { nextLevel } from '../../ai/adaptive';
@@ -35,6 +43,7 @@ import { countWords } from '../../utils/format';
 import type {
   Profile,
   RootStackParamList,
+  RoundProgress,
   SessionSummary,
 } from '../../navigation/types';
 
@@ -63,6 +72,8 @@ export function ExerciseScreen({ route, navigation }: Props) {
   const [checked, setChecked] = useState(false);
   const [focusTip, setFocusTip] = useState<string | null>(null);
   const [tipDismissed, setTipDismissed] = useState(false);
+  const [roundProgress, setRoundProgress] = useState<RoundProgress | null>(null);
+  const [nextPreparing, setNextPreparing] = useState(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSavedRef = useRef('');
@@ -75,6 +86,15 @@ export function ExerciseScreen({ route, navigation }: Props) {
           setSession(next);
           setText(next?.response ?? '');
           lastSavedRef.current = next?.response ?? '';
+          if (next?.roundId) {
+            getRoundProgress(next.roundId)
+              .then(progress => {
+                if (!cancelled) {
+                  setRoundProgress(progress);
+                }
+              })
+              .catch(() => {});
+          }
           if (
             next?.type === 'multiple_choice' &&
             next.exercise &&
@@ -156,12 +176,42 @@ export function ExerciseScreen({ route, navigation }: Props) {
       return;
     }
     setChecked(true);
+    const answeredSession: SessionSummary = { ...session, chosenIndex: selected };
+    setSession(answeredSession);
     try {
       await setChosenIndex(session.id, selected);
     } catch (error) {
       console.warn('Failed to save answer', error);
     }
+    if (session.roundId && profile) {
+      const target =
+        roundProgress?.targetErrorType
+        ?? (await getRoundProgress(session.roundId).catch(() => null))
+          ?.targetErrorType
+        ?? 'Grammar';
+      await recordRoundAnswerMistake(answeredSession, target).catch(error => {
+        console.warn('Failed to record round mistake', error);
+      });
+      const progress = await finishRound(session.roundId).catch(() => null);
+      if (progress) {
+        setRoundProgress(progress);
+        if (!progress.isComplete) {
+          prepareNextRoundQuestion(
+            session.roundId,
+            profile,
+            weakSpotsSummary,
+          ).catch(error => {
+            console.warn('Failed to prepare next round question', error);
+          });
+        }
+      }
+    }
     if (session.mistakeId) {
+      recordPendingReviewAnswerForMistake(session.mistakeId, selected).catch(
+        error => {
+          console.warn('Failed to mark review question answered', error);
+        },
+      );
       recordReviewOutcome(
         session.mistakeId,
         selected === session.exercise.answerIndex,
@@ -179,6 +229,7 @@ export function ExerciseScreen({ route, navigation }: Props) {
                   originalPhrase: next.originalPhrase,
                   correctedPhrase: next.correctedPhrase,
                   explanation: next.explanation,
+                  sourceQuestion: next.sourceQuestion,
                 },
                 profile,
               );
@@ -189,6 +240,42 @@ export function ExerciseScreen({ route, navigation }: Props) {
         .catch(error => {
           console.warn('Failed to record review outcome', error);
         });
+    }
+  };
+
+  const goToNextRoundQuestion = async () => {
+    if (!session?.roundId || !profile || nextPreparing) {
+      return;
+    }
+    setNextPreparing(true);
+    try {
+      const progress = await getRoundProgress(session.roundId);
+      if (progress && progress.answered >= progress.size) {
+        await finishRound(session.roundId);
+        navigation.replace('RoundResult', { roundId: session.roundId });
+        return;
+      }
+      const nextId = await prepareNextRoundQuestion(
+        session.roundId,
+        profile,
+        weakSpotsSummary,
+      );
+      navigation.replace('Exercise', { sessionId: nextId });
+    } catch (error) {
+      const retryField = {
+        text: 'Retry',
+        onPress: () => {
+          setNextPreparing(false);
+          goToNextRoundQuestion().catch(() => {});
+        },
+      };
+      Alert.alert(
+        'Could not prepare the next question',
+        error instanceof Error ? error.message : 'The question did not load.',
+        [retryField],
+      );
+    } finally {
+      setNextPreparing(false);
     }
   };
 
@@ -224,9 +311,32 @@ export function ExerciseScreen({ route, navigation }: Props) {
         session.type,
       );
       await updateSessionEvaluation(session.id, evaluation);
-      upsertFromCorrections(evaluation.corrections).catch(error => {
+      upsertFromCorrections(evaluation.corrections, Date.now(), {
+        sourceQuestion: session.prompt,
+      }).catch(error => {
         console.warn('Failed to update mistake journal', error);
       });
+      const evaluatedSession: SessionSummary = {
+        ...session,
+        response: text,
+        evaluation,
+      };
+      setSession(evaluatedSession);
+      if (session.roundId) {
+        const progress = await finishRound(session.roundId).catch(() => null);
+        if (progress) {
+          setRoundProgress(progress);
+          if (!progress.isComplete) {
+            prepareNextRoundQuestion(
+              session.roundId,
+              profile,
+              weakSpotsSummary,
+            ).catch(error => {
+              console.warn('Failed to prepare next round question', error);
+            });
+          }
+        }
+      }
       const sessionsWithCurrent = [
         { ...session, response: text, evaluation },
         ...recentSessions.filter(item => item.id !== session.id),
@@ -321,8 +431,20 @@ export function ExerciseScreen({ route, navigation }: Props) {
   if (isMcq && session.exercise) {
     const exercise = session.exercise;
     const correct = selected === exercise.answerIndex;
+    const roundIndex = session.roundIndex ?? 0;
+    const roundSize = session.roundSize ?? roundProgress?.size ?? 3;
+    const isLastRoundQuestion = session.roundId != null && roundIndex >= roundSize - 1;
     return (
-      <Screen title="Exercise" subtitle="Multiple choice">
+      <Screen
+        title={session.roundId ? 'Quick round' : 'Exercise'}
+        subtitle={session.roundId ? undefined : 'Multiple choice'}>
+        {session.roundId ? (
+          <RoundHeader
+            index={roundIndex}
+            size={roundSize}
+            targetErrorType={roundProgress?.targetErrorType}
+          />
+        ) : null}
         <Card gap={spacing.xs} style={styles.promptCard}>
           <AppText variant="label">Choose the correct answer</AppText>
           <AppText style={styles.promptText}>{exercise.question}</AppText>
@@ -337,12 +459,29 @@ export function ExerciseScreen({ route, navigation }: Props) {
         {checked ? (
           <View style={styles.mcqFooter}>
             <AppText variant="verdict" tone={correct ? 'success' : 'danger'}>
-              {correct ? 'Correct!' : 'Not quite.'}
+              {correct ? 'Correct! 🎉' : 'Not quite — let’s fix it.'}
             </AppText>
             {exercise.explanation.trim().length > 0 ? (
               <TipBox label="Why?">{exercise.explanation}</TipBox>
             ) : null}
-            <Button title="Done" onPress={() => navigation.popToTop()} />
+            <Button
+              title={
+                session.roundId
+                  ? nextPreparing
+                    ? 'Preparing…'
+                    : isLastRoundQuestion
+                      ? 'See results'
+                      : 'Next question'
+                  : 'Done'
+              }
+              onPress={
+                session.roundId
+                  ? goToNextRoundQuestion
+                  : () => navigation.popToTop()
+              }
+              disabled={session.roundId ? nextPreparing : false}
+              loading={session.roundId ? nextPreparing : false}
+            />
           </View>
         ) : (
           <Button
@@ -357,7 +496,17 @@ export function ExerciseScreen({ route, navigation }: Props) {
   }
 
   return (
-    <Screen title="Exercise" scroll={false} avoidKeyboard>
+    <Screen
+      title={session.roundId ? 'Quick round' : 'Exercise'}
+      scroll={false}
+      avoidKeyboard>
+      {session.roundId ? (
+        <RoundHeader
+          index={session.roundIndex ?? 0}
+          size={session.roundSize ?? roundProgress?.size ?? 3}
+          targetErrorType={roundProgress?.targetErrorType}
+        />
+      ) : null}
       {focusTip && !tipDismissed ? (
         <Card tone="primary" gap={spacing.xs} style={styles.focusTipCard}>
           <View style={styles.focusTipHeader}>

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { TextStyle } from 'react-native';
-import { colors, radius, spacing } from '../../theme';
+import { colors, fonts, radius, spacing } from '../../theme';
 
 type Props = {
   options: string[];
@@ -24,32 +24,32 @@ const STATE_STYLES: Record<
   }
 > = {
   idle: {
-    card: { backgroundColor: colors.surface2, borderColor: colors.border },
-    pill: { backgroundColor: colors.inputBorder },
+    card: { backgroundColor: colors.card, borderColor: colors.border },
+    pill: { backgroundColor: colors.surface2 },
     pillText: { color: colors.textMuted },
     label: {},
   },
   selected: {
-    card: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-    pill: { backgroundColor: colors.primary },
-    pillText: { color: colors.inverse },
-    label: {},
+    card: { backgroundColor: colors.lavenderSoft, borderColor: colors.violet },
+    pill: { backgroundColor: colors.violet },
+    pillText: { color: colors.onAccent },
+    label: { color: colors.text, fontWeight: '600' },
   },
   correct: {
     card: { backgroundColor: colors.successSoft, borderColor: colors.success },
     pill: { backgroundColor: colors.success },
-    pillText: { color: colors.inverse },
-    label: { color: colors.success, fontWeight: '600' },
+    pillText: { color: colors.onAccent },
+    label: { color: colors.success, fontWeight: '700' },
   },
   wrong: {
     card: { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
     pill: { backgroundColor: colors.danger },
-    pillText: { color: colors.inverse },
-    label: { color: colors.danger, fontWeight: '600' },
+    pillText: { color: colors.onAccent },
+    label: { color: colors.danger, fontWeight: '700' },
   },
   muted: {
     card: { backgroundColor: colors.card, borderColor: colors.border },
-    pill: { backgroundColor: colors.inputBorder },
+    pill: { backgroundColor: colors.surface2 },
     pillText: { color: colors.subdued },
     label: { color: colors.subdued },
   },
@@ -115,23 +115,30 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    borderWidth: 2,
+    shadowColor: '#B08968',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   pill: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '800',
+    fontFamily: fonts.bold,
   },
   choiceText: {
     flex: 1,
     fontSize: 15,
     color: colors.text,
-    lineHeight: 21,
+    lineHeight: 22,
+    fontFamily: fonts.medium,
   },
 });

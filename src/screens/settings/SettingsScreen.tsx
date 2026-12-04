@@ -760,6 +760,6 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
     borderRadius: 8,
     padding: spacing.sm,
-    backgroundColor: colors.inverse,
+    backgroundColor: colors.terminal,
   },
 });

@@ -6,7 +6,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useProfile } from '../context/ProfileContext';
 import {
   getAnsweredUnviewedDailyQuestion,
+  getAnsweredUnviewedReviewQuestion,
+  getReviewQuestion,
   recordDailyAnswer,
+  recordReviewAnswer,
+  recordReviewOutcome,
 } from '../data';
 import {
   enableDailyNotifications,
@@ -19,8 +23,10 @@ import { OnboardingStack } from './OnboardingStack';
 import { MainTabs } from './MainTabs';
 import { ExerciseScreen } from '../screens/exercise/ExerciseScreen';
 import { FeedbackScreen } from '../screens/exercise/FeedbackScreen';
+import { RoundResultScreen } from '../screens/exercise/RoundResultScreen';
 import { SessionDetailScreen } from '../screens/progress/SessionDetailScreen';
 import { LessonScreen } from '../screens/lesson/LessonScreen';
+import { ReviewScreen } from '../screens/review/ReviewScreen';
 import type { RootStackParamList } from './types';
 import type { NavigationProp } from '@react-navigation/native';
 
@@ -48,8 +54,32 @@ export function RootNavigator() {
       }
     };
 
+    const openReview = (reviewQuestionId: string) => {
+      if (!cancelled) {
+        navigation.navigate('Review', { reviewQuestionId });
+      }
+    };
+
+    const recordReviewPress = async (
+      reviewQuestionId: string,
+      mistakeId: string,
+      index: number,
+    ) => {
+      const question = await getReviewQuestion(reviewQuestionId);
+      await recordReviewAnswer(reviewQuestionId, index);
+      await recordReviewOutcome(
+        mistakeId,
+        question?.answerIndex === index,
+      );
+    };
+
     const openPendingLesson = async () => {
       try {
+        const pendingReview = await getAnsweredUnviewedReviewQuestion();
+        if (!cancelled && pendingReview) {
+          openReview(pendingReview.id);
+          return;
+        }
         const pending = await getAnsweredUnviewedDailyQuestion();
         if (!cancelled && pending) {
           openLesson(pending.id);
@@ -76,6 +106,21 @@ export function RootNavigator() {
               .catch(() => {});
           }
           openLesson(action.questionId);
+        } else if (action?.kind === 'review-answer') {
+          await recordReviewPress(
+            action.reviewQuestionId,
+            action.mistakeId,
+            action.index,
+          );
+          const notificationId = initial?.notification?.id;
+          if (notificationId) {
+            await notifee
+              .cancelDisplayedNotification(notificationId)
+              .catch(() => {});
+          }
+          openReview(action.reviewQuestionId);
+        } else if (action?.kind === 'open-review') {
+          openReview(action.reviewQuestionId);
         } else if (action?.kind === 'open') {
           openLesson(action.questionId);
         } else if (action?.kind === 'study') {
@@ -157,6 +202,24 @@ export function RootNavigator() {
           notifee.cancelDisplayedNotification(notificationId).catch(() => {});
         }
         openLesson(action.questionId);
+      } else if (
+        event.type === EventType.ACTION_PRESS &&
+        action?.kind === 'review-answer'
+      ) {
+        recordReviewPress(
+          action.reviewQuestionId,
+          action.mistakeId,
+          action.index,
+        ).catch(error => {
+          logDebug('notifications', 'failed to record review answer', error);
+        });
+        const notificationId = event.detail.notification?.id;
+        if (notificationId) {
+          notifee.cancelDisplayedNotification(notificationId).catch(() => {});
+        }
+        openReview(action.reviewQuestionId);
+      } else if (action?.kind === 'open-review') {
+        openReview(action.reviewQuestionId);
       } else if (action?.kind === 'open') {
         openLesson(action.questionId);
       } else if (action?.kind === 'study') {
@@ -212,6 +275,16 @@ export function RootNavigator() {
             name="SessionDetail"
             component={SessionDetailScreen}
             options={{ headerShown: true, title: 'Session' }}
+          />
+          <Stack.Screen
+            name="RoundResult"
+            component={RoundResultScreen}
+            options={{ headerShown: true, title: 'Round results' }}
+          />
+          <Stack.Screen
+            name="Review"
+            component={ReviewScreen}
+            options={{ headerShown: true, title: 'Daily review' }}
           />
           <Stack.Screen
             name="Lesson"

@@ -724,6 +724,7 @@ export type ClozeMistakeInput = {
   originalPhrase: string;
   correctedPhrase: string;
   explanation: string;
+  sourceQuestion?: string | null;
 };
 
 const MICRO_LESSON_N_PREDICT = 160;
@@ -745,6 +746,9 @@ export function buildClozeReviewSystemPrompt(
     `- Correct version: "${mistake.correctedPhrase}"`,
     `- Error type: ${mistake.errorType}`,
     `- Why it was wrong: ${mistake.explanation}`,
+    mistake.sourceQuestion
+      ? `- The original question/context: "${mistake.sourceQuestion}"`
+      : '',
     '',
     'Rules:',
     `- The question is one sentence in ${target.name} with ___ marking the missing part, based on the corrected version.`,
@@ -850,4 +854,194 @@ export async function generateMicroLesson(
   }
   microLessonCache.set(key, lesson);
   return lesson;
+}
+
+export type FollowUpPrevious = {
+  type: ExerciseType;
+  prompt: string;
+  answer: string;
+  correct: boolean;
+  correctAnswer?: string;
+  explanation?: string;
+  corrections?: Correction[];
+};
+
+export type FollowUpContext = {
+  targetErrorType: string;
+  roundIndex: number;
+  roundSize: number;
+  previous?: FollowUpPrevious;
+};
+
+function describePreviousAnswer(previous: FollowUpPrevious): string[] {
+  const lines = [
+    `Previous question: "${previous.prompt}"`,
+    `User answer: "${previous.answer}"`,
+    `Result: ${previous.correct ? 'correct' : 'incorrect'}`,
+  ];
+  if (previous.correctAnswer) {
+    lines.push(`Correct answer: "${previous.correctAnswer}"`);
+  }
+  if (previous.explanation) {
+    lines.push(`Explanation: ${previous.explanation}`);
+  }
+  for (const correction of previous.corrections ?? []) {
+    lines.push(
+      `Correction: "${correction.original_phrase}" -> "${correction.corrected_phrase}" (${correction.error_type}). ${correction.explanation}`,
+    );
+  }
+  return lines;
+}
+
+export function buildFollowUpSystemPrompt(
+  type: ExerciseType,
+  context: FollowUpContext,
+  profile: Profile,
+  weakSpotsSummary = '',
+): string {
+  const target = languageConfig(profile.targetLanguage);
+  const explanation = languageConfig(
+    profile.explanationLanguage ?? profile.targetLanguage,
+  );
+  const lines = [
+    `You are ${target.tutorLabel}. Write one follow-up practice question in a short lesson round.`,
+    '',
+    ...buildProfileLines(profile, weakSpotsSummary),
+    '',
+    `Round focus: ${context.targetErrorType}`,
+    `Question ${context.roundIndex + 1} of ${context.roundSize}.`,
+  ];
+  if (context.previous) {
+    lines.push('', ...describePreviousAnswer(context.previous));
+    lines.push(
+      '- Build directly on the previous answer: keep the same error type and adapt.',
+      context.previous.correct
+        ? '- The user was correct, so raise the difficulty slightly or test the same point in a fresh context.'
+        : '- The user was incorrect, so use a simpler, clearer example that retests the same misconception.',
+    );
+  } else {
+    lines.push(
+      '- This is the first question: give a clear, level-appropriate example of the round focus.',
+    );
+  }
+  lines.push(
+    '- Do not repeat the previous question wording.',
+    '- Keep the target error type central to the question.',
+    '',
+  );
+
+  if (type === 'multiple_choice') {
+    lines.push(
+      'Rules:',
+      `- One question in ${target.name}.`,
+      '- Provide exactly 3 options. Exactly one option is correct.',
+      '- The two distractors must be plausible but clearly wrong, targeting common mistakes for this focus.',
+      '- Do not number or letter the options.',
+      `- explanation: one or two sentences in ${explanation.name} saying why the correct option is right and briefly why each wrong option is incorrect.`,
+      '',
+      'Respond ONLY with JSON matching the given schema.',
+    );
+    return lines.join('\n');
+  }
+
+  lines.push(
+    'Rules:',
+    `- One question the user can answer in 1-3 sentences, in ${target.name}.`,
+    '- The question must be concrete and have a clear expected answer.',
+    '- Never write fill-in-the-blank, multiple-choice, matching, or single-word-answer tasks.',
+    '- Match the level and make the user actively use the round focus.',
+    '',
+    'Respond ONLY with the question text.',
+  );
+  return lines.join('\n');
+}
+
+export async function generateFollowUpExercise(
+  type: ExerciseType,
+  context: FollowUpContext,
+  profile: Profile,
+  weakSpotsSummary = '',
+): Promise<GeneratedExercise> {
+  const variant: ModelVariant = profile.modelVariant ?? 'full';
+  return runGenerationExclusive(variant, async llm => {
+    if (type === 'multiple_choice') {
+      const messages = [
+        {
+          role: 'system' as const,
+          content: buildFollowUpSystemPrompt(
+            'multiple_choice',
+            context,
+            profile,
+            weakSpotsSummary,
+          ),
+        },
+        { role: 'user' as const, content: 'Write the next question.' },
+      ];
+      let lastError: unknown = null;
+      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        const result = await llm.completion(
+          {
+            messages,
+            n_predict: MCQ_N_PREDICT,
+            temperature: MCQ_TEMPERATURE,
+            response_format: {
+              type: 'json_schema',
+              json_schema: { schema: MULTIPLE_CHOICE_JSON_SCHEMA },
+            },
+          },
+          undefined,
+        );
+        try {
+          const exercise = parseMultipleChoice(result.text);
+          return {
+            type: 'multiple_choice',
+            prompt: exercise.question,
+            exercise,
+          };
+        } catch (error) {
+          lastError = error;
+          logDebug(
+            'ai',
+            `follow-up mcq generation failed (attempt ${attempt + 1}): ${formatUnknown(error)}`,
+            `raw output: ${result.text.slice(0, 200)}`,
+          );
+        }
+      }
+      logDebug(
+        'ai',
+        `follow-up mcq failed after ${MAX_ATTEMPTS} attempts: ${formatUnknown(lastError)}`,
+      );
+    }
+
+    const genType: ExerciseType =
+      type === 'multiple_choice' ? 'short_answer' : type;
+    const result = await llm.completion({
+      messages: [
+        {
+          role: 'system' as const,
+          content: buildFollowUpSystemPrompt(
+            genType,
+            context,
+            profile,
+            weakSpotsSummary,
+          ),
+        },
+        { role: 'user' as const, content: 'Write the next question.' },
+      ],
+      n_predict: PROMPT_GEN_N_PREDICT,
+      temperature: PROMPT_GEN_TEMPERATURE,
+    });
+    const promptText = cleanGeneratedPrompt(result.text);
+    if (promptText.length === 0) {
+      throw new PromptGenerationError(
+        'The model returned an empty follow-up question.',
+      );
+    }
+    if (isLowQualityPrompt(promptText)) {
+      throw new PromptGenerationError(
+        'The model returned a fill-in-the-blank or multiple-choice prompt.',
+      );
+    }
+    return { type: genType, prompt: promptText, exercise: null };
+  });
 }

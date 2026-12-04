@@ -23,12 +23,13 @@ export function TipBox({ label, children }: Props) {
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.sunSoft,
     borderRadius: radius.sm,
-    padding: spacing.sm + 2,
+    padding: spacing.sm + 4,
     gap: 2,
   },
   label: {
-    color: colors.primary,
+    color: colors.streak,
+    fontWeight: '700',
   },
 });

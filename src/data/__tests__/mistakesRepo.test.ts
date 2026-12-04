@@ -73,6 +73,7 @@ describe('upsertFromCorrections', () => {
       'He goes to school.',
       'Third person singular takes -s.',
       'He/she/it + verb-s.',
+      null,
       5000,
       5000,
       5000 + DAY_MS,
@@ -87,7 +88,7 @@ describe('upsertFromCorrections', () => {
     const update = sqlCalls().find(([sql]) =>
       sql.startsWith('UPDATE mistakes SET times_seen'),
     );
-    expect(update?.[1]).toEqual([5000, 5000 + DAY_MS, 'm_existing']);
+    expect(update?.[1]).toEqual([5000, 5000 + DAY_MS, null, 'm_existing']);
     expect(
       sqlCalls().some(([sql]) => sql.startsWith('INSERT INTO mistakes')),
     ).toBe(false);

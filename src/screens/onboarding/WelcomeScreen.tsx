@@ -8,14 +8,14 @@ import type { OnboardingStackParamList } from '../../navigation/types';
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'Welcome'>;
 
 const HIGHLIGHTS = [
-  'Writing exercises tailored to your level and goals',
-  'Corrections with explanations, powered by an on-device model',
-  'Fully offline — your writing never leaves the phone',
+  '🎯 Quick 3-question rounds tailored to you',
+  '💡 Friendly corrections that explain the why',
+  '🔒 Fully offline — your writing never leaves the phone',
 ];
 
 export function WelcomeScreen({ navigation }: Props) {
   return (
-    <Screen title="FluentEdge" subtitle="Your offline English writing tutor">
+    <Screen title="Let’s build your edge" subtitle="A cosy, offline English tutor in your pocket">
       <Card gap={spacing.md} style={styles.card}>
         {HIGHLIGHTS.map(highlight => (
           <Row key={highlight} align="center">
@@ -27,7 +27,7 @@ export function WelcomeScreen({ navigation }: Props) {
         ))}
       </Card>
       <Button
-        title="Get started"
+        title="Let’s go 🚀"
         onPress={() => navigation.navigate('DiagnosticTest')}
       />
     </Screen>
