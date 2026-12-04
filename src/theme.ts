@@ -11,6 +11,7 @@ export const colors = {
   subdued: '#A69BB0',
   primary: '#E5484D',
   primaryDark: '#C93B40',
+  primaryDeep: '#A92E33',
   primarySoft: '#FFE4E1',
   violet: '#8B5CF6',
   teal: '#14B8A6',
@@ -30,6 +31,13 @@ export const colors = {
   terminal: '#231F33',
   inputBorder: '#E7DCD2',
   glass: 'rgba(255, 255, 255, 0.72)',
+  shadow: '#B08968',
+  shadowSoft: 'rgba(176, 137, 104, 0.1)',
+  borderSun: '#FBE3A2',
+  borderTeal: '#B7EBE3',
+  borderSuccess: '#9FE6DC',
+  borderDanger: '#F7C4C0',
+  borderViolet: '#C4B5FD',
 };
 
 export const spacing = {
@@ -44,6 +52,7 @@ export const radius = {
   sm: 12,
   md: 20,
   lg: 28,
+  pill: 999,
 };
 
 const fontFamily = (name: string): string | undefined =>

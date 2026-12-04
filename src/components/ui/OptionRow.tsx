@@ -20,7 +20,9 @@ export function OptionRow({
   radioPosition = 'right',
 }: Props) {
   const radio = (
-    <View style={[styles.radio, selected && styles.radioSelected]} />
+    <View style={[styles.radio, selected && styles.radioSelected]}>
+      {selected ? <View style={styles.radioDot} /> : null}
+    </View>
   );
   return (
     <Pressable
@@ -59,6 +61,7 @@ const styles = StyleSheet.create({
   },
   containerSelected: {
     borderColor: colors.primary,
+    borderWidth: 1.5,
     backgroundColor: colors.primarySoft,
   },
   containerPressed: {
@@ -74,14 +77,22 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   radio: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 2,
     borderColor: colors.inputBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   radioSelected: {
     borderColor: colors.primary,
+    backgroundColor: colors.card,
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: colors.primary,
   },
 });

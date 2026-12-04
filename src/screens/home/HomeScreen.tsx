@@ -245,6 +245,38 @@ export function HomeScreen({ navigation }: Props) {
           </AppText>
         </Card>
       ) : null}
+      <Card tone="primary" gap={spacing.sm} style={styles.startCard}>
+        <SectionLabel tone="primary">Today’s focus</SectionLabel>
+        <AppText variant="heading">
+          {profile ? GOAL_LABELS[profile.goal] : '—'}
+        </AppText>
+        <AppText variant="bodySmall" tone="muted">
+          {stats.totalSessions > 0
+            ? `Last session: ${formatLastSeen(stats.lastSessionAt ?? undefined)}`
+            : 'Your first round is waiting.'}
+        </AppText>
+        <Button
+          title={
+            generating
+              ? 'Preparing…'
+              : activeRound
+                ? `Resume round (${Math.min(activeRound.answered, 2) + 1}/${
+                    activeRound.size
+                  })`
+                : 'Start a quick round'
+          }
+          onPress={beginRound}
+          disabled={!modelReady || profile == null}
+          loading={generating}
+          style={styles.startButton}
+        />
+        <Button
+          title="Free writing practice"
+          variant="secondary"
+          onPress={startExercise}
+          disabled={!modelReady || profile == null || generating}
+        />
+      </Card>
       <StreakCard
         streakDays={stats.streakDays}
         practiceDays={stats.practiceDays}
@@ -295,42 +327,6 @@ export function HomeScreen({ navigation }: Props) {
           </Row>
         </View>
       ) : null}
-      <Card gap={spacing.sm} style={styles.promptCard}>
-        <SectionLabel>Today’s focus</SectionLabel>
-        <AppText variant="heading">
-          {profile ? GOAL_LABELS[profile.goal] : '—'}
-        </AppText>
-        {stats.totalSessions > 0 ? (
-          <AppText variant="bodySmall" tone="muted">
-            Last session: {formatLastSeen(stats.lastSessionAt ?? undefined)}
-          </AppText>
-        ) : (
-          <AppText variant="bodySmall" tone="muted">
-            Your first round is waiting.
-          </AppText>
-        )}
-      </Card>
-      <Button
-        title={
-          generating
-            ? 'Preparing…'
-            : activeRound
-              ? `Resume round (${Math.min(activeRound.answered, 2) + 1}/${
-                  activeRound.size
-                })`
-              : 'Start a quick round'
-        }
-        onPress={beginRound}
-        disabled={!modelReady || profile == null}
-        loading={generating}
-      />
-      <Button
-        title="Free writing practice"
-        variant="secondary"
-        onPress={startExercise}
-        disabled={!modelReady || profile == null || generating}
-        style={styles.secondaryAction}
-      />
     </Screen>
   );
 }
@@ -384,10 +380,10 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: spacing.md,
   },
-  promptCard: {
-    marginBottom: spacing.lg,
+  startCard: {
+    marginBottom: spacing.md,
   },
-  secondaryAction: {
-    marginTop: spacing.sm,
+  startButton: {
+    marginTop: spacing.xs,
   },
 });

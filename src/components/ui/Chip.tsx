@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, fonts, spacing } from '../../theme';
+import { colors, fonts, radius, spacing } from '../../theme';
 
 type ChipProps = {
   label: string;
@@ -41,13 +41,13 @@ export function Chip({
 const styles = StyleSheet.create({
   chip: {
     backgroundColor: colors.card,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.border,
-    paddingVertical: spacing.xs + 4,
+    paddingVertical: spacing.xs + 3,
     paddingHorizontal: spacing.md,
-    marginRight: spacing.sm,
-    marginBottom: spacing.sm,
+    minHeight: 36,
+    justifyContent: 'center',
   },
   chipSelected: {
     backgroundColor: colors.primarySoft,
@@ -55,11 +55,11 @@ const styles = StyleSheet.create({
   },
   chipSuccess: {
     backgroundColor: colors.successSoft,
-    borderColor: '#9FE6DC',
+    borderColor: colors.borderSuccess,
   },
   chipDanger: {
     backgroundColor: colors.dangerSoft,
-    borderColor: '#F7C4C0',
+    borderColor: colors.borderDanger,
   },
   chipPressed: {
     opacity: 0.75,

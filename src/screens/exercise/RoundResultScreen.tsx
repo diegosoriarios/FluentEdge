@@ -99,7 +99,7 @@ export function RoundResultScreen({ route, navigation }: Props) {
         {progress.targetErrorType ? (
           <Row wrap>
             <Chip label={`Focus: ${progress.targetErrorType}`} selected />
-            <Chip label={`${correct * 100}% accuracy`} tone="success" />
+            <Chip label={`${percent}% accuracy`} tone="success" />
           </Row>
         ) : null}
       </Card>
@@ -131,15 +131,26 @@ export function RoundResultScreen({ route, navigation }: Props) {
         </Card>
       ) : null}
 
-      <Card tone="primary" gap={spacing.xs} style={styles.card}>
-        <AppText variant="body" style={styles.accent}>
-          Spaced review is on it
-        </AppText>
-        <AppText variant="bodySmall" tone="muted">
-          These weak spots return tomorrow, then after 3, 7, 14, 30 and 60 days
-          as you get them right.
-        </AppText>
-      </Card>
+      {correct < total ? (
+        <Card tone="primary" gap={spacing.xs} style={styles.card}>
+          <AppText variant="body" style={styles.accent}>
+            Spaced review is on it
+          </AppText>
+          <AppText variant="bodySmall" tone="muted">
+            These weak spots return tomorrow, then after 3, 7, 14, 30 and 60
+            days as you get them right.
+          </AppText>
+        </Card>
+      ) : (
+        <Card tone="teal" gap={spacing.xs} style={styles.card}>
+          <AppText variant="body" tone="success" style={styles.accent}>
+            Perfect round
+          </AppText>
+          <AppText variant="bodySmall" tone="muted">
+            Nothing to review from this one. Keep the streak going!
+          </AppText>
+        </Card>
+      )}
 
       <Button
         title={starting ? 'Starting…' : 'Another round'}

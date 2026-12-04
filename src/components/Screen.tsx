@@ -107,14 +107,16 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.md,
   },
   subtitle: {
     marginTop: spacing.xs,
     fontFamily: fonts.regular,
   },
   content: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
   },
   contentFill: {
     flex: 1,
@@ -129,14 +131,14 @@ const styles = StyleSheet.create({
   blob: {
     position: 'absolute',
     borderRadius: 999,
-    opacity: 0.55,
+    opacity: 0.42,
   },
   blobSun: {
-    width: 220,
-    height: 220,
+    width: 200,
+    height: 200,
     backgroundColor: colors.sunSoft,
-    top: -90,
-    right: -70,
+    top: -80,
+    right: -65,
   },
   blobTeal: {
     width: 180,

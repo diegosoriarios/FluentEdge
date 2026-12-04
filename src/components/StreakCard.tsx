@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.sunSoft,
-    borderColor: '#FBE3A2',
+    borderColor: colors.borderSun,
   },
   badge: {
     width: 48,

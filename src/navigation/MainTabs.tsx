@@ -4,7 +4,7 @@ import type { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { ProgressScreen } from '../screens/progress/ProgressScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -26,22 +26,26 @@ export function MainTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.subdued,
+        tabBarActiveBackgroundColor: colors.primarySoft,
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingTop: 6,
-          paddingBottom: 8,
+          height: 70,
+          paddingTop: 7,
+          paddingBottom: 9,
         },
         tabBarLabelStyle: {
           fontFamily: fonts.semibold,
           fontSize: 11,
+          letterSpacing: 0.1,
         },
         tabBarItemStyle: {
-          borderRadius: 18,
+          borderRadius: radius.md,
+          marginHorizontal: 6,
+          marginVertical: 2,
         },
       }}>
       <Tab.Screen

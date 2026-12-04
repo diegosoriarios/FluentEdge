@@ -1,13 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { colors } from '../../theme';
+import { colors, radius } from '../../theme';
 
 export function ProgressBar({ progress }: { progress: number }) {
   const flex = Math.max(progress, 0.02);
   return (
     <View style={styles.progressTrack}>
       <LinearGradient
-        colors={[colors.primary, colors.success]}
+        colors={[colors.primary, colors.sun]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={[styles.progressFill, { flex }]}>
@@ -21,12 +21,12 @@ const styles = StyleSheet.create({
   progressTrack: {
     flexDirection: 'row',
     height: 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface2,
     overflow: 'hidden',
   },
   progressFill: {
-    borderRadius: 999,
+    borderRadius: radius.pill,
     justifyContent: 'center',
     alignItems: 'flex-end',
   },

@@ -9,4 +9,5 @@ export { OptionRow } from './OptionRow';
 export { ProgressBar } from './ProgressBar';
 export { Row } from './Row';
 export { SectionLabel } from './SectionLabel';
+export { SegmentedControl } from './SegmentedControl';
 export { TipBox } from './TipBox';

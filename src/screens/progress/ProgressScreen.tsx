@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen } from '../../components/Screen';
-import { AppText, Card, Chip, Row } from '../../components/ui';
+import { AppText, Card, Chip, Row, SegmentedControl } from '../../components/ui';
 import { spacing } from '../../theme';
 import { usePaginatedSessions } from '../../hooks/useSessionData';
 import { deleteSession } from '../../data';
@@ -92,29 +92,28 @@ export function ProgressScreen({ navigation }: Props) {
           ? `${sessions.length} shown${hasMore ? ' · more available' : ''}`
           : undefined
       }>
-      <Row wrap style={styles.tabRow}>
-        {(Object.keys(HISTORY_TAB_LABELS) as HistoryTab[]).map(key => (
-          <Chip
-            key={key}
-            label={HISTORY_TAB_LABELS[key]}
-            selected={tab === key}
-            onPress={() => setTab(key)}
-          />
-        ))}
-      </Row>
+      <View style={styles.tabRow}>
+        <SegmentedControl
+          options={(Object.keys(HISTORY_TAB_LABELS) as HistoryTab[]).map(
+            value => ({ value, label: HISTORY_TAB_LABELS[value] }),
+          )}
+          value={tab}
+          onChange={setTab}
+        />
+      </View>
       {tab === 'sessions' ? (
         <>
           <WeeklyRecapCard />
-          <Row wrap style={styles.rangeRow}>
-            {(Object.keys(RANGE_LABELS) as Range[]).map(key => (
-              <Chip
-                key={key}
-                label={RANGE_LABELS[key]}
-                selected={range === key}
-                onPress={() => setRange(key)}
-              />
-            ))}
-          </Row>
+          <View style={styles.rangeRow}>
+            <SegmentedControl
+              options={(Object.keys(RANGE_LABELS) as Range[]).map(value => ({
+                value,
+                label: RANGE_LABELS[value],
+              }))}
+              value={range}
+              onChange={setRange}
+            />
+          </View>
           <FlatList
             data={filtered}
             keyExtractor={item => item.id}

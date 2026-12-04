@@ -10,7 +10,7 @@ type Props = {
   onSelect?: (index: number) => void;
 };
 
-const LETTERS = ['A', 'B', 'C'];
+const LETTERS = ['A', 'B', 'C', 'D'];
 
 type ChoiceState = 'idle' | 'selected' | 'correct' | 'wrong' | 'muted';
 
@@ -89,15 +89,18 @@ export function AnswerChoices({
           <Pressable
             key={`${option}-${index}`}
             disabled={checked || !onSelect}
-            onPress={() => onSelect?.(index)}>
-            <View style={[styles.choice, stateStyle.card]}>
-              <View style={[styles.pill, stateStyle.pill]}>
-                <Text style={[styles.pillText, stateStyle.pillText]}>
-                  {LETTERS[index]}
-                </Text>
-              </View>
-              <Text style={[styles.choiceText, stateStyle.label]}>{option}</Text>
+            onPress={() => onSelect?.(index)}
+            style={({ pressed }) => [
+              styles.choice,
+              stateStyle.card,
+              pressed && !checked && styles.choicePressed,
+            ]}>
+            <View style={[styles.pill, stateStyle.pill]}>
+              <Text style={[styles.pillText, stateStyle.pillText]}>
+                {LETTERS[index] ?? index + 1}
+              </Text>
             </View>
+            <Text style={[styles.choiceText, stateStyle.label]}>{option}</Text>
           </Pressable>
         );
       })}
@@ -114,18 +117,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
+    minHeight: 60,
     borderRadius: radius.md,
     borderWidth: 2,
-    shadowColor: '#B08968',
-    shadowOpacity: 0.08,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.07,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    elevation: 1,
+  },
+  choicePressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.99 }],
   },
   pill: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -43,13 +43,14 @@ export function Button({
       disabled={inert}
       style={({ pressed }) => [
         styles.buttonWrap,
+        variant === 'primary' && styles.buttonPrimaryShadow,
         (disabled || loading) && styles.buttonDisabled,
         pressed && styles.buttonPressed,
         style,
       ]}>
       {variant === 'primary' ? (
         <LinearGradient
-          colors={[colors.primary, colors.sun]}
+          colors={[colors.primaryDark, colors.primaryDeep]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.buttonKinetic}>
@@ -72,7 +73,13 @@ export function Button({
 const styles = StyleSheet.create({
   buttonWrap: {
     borderRadius: radius.lg,
-    overflow: 'hidden',
+  },
+  buttonPrimaryShadow: {
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
   buttonKinetic: {
     alignItems: 'center',
@@ -80,6 +87,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
     paddingHorizontal: spacing.lg,
     paddingVertical: 15,
+    borderRadius: radius.lg,
   },
   buttonFlat: {
     alignItems: 'center',

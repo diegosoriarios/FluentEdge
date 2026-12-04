@@ -3,7 +3,7 @@ import { Alert, AppState, Platform, ScrollView, Share, StyleSheet, Switch, View 
 import notifee from '@notifee/react-native';
 import { Screen } from '../../components/Screen';
 import { AppText, Button, Card, Chip, ProgressBar, Row, SectionLabel } from '../../components/ui';
-import { colors, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 import { useProfile } from '../../context/ProfileContext';
 import { useModel } from '../../context/ModelContext';
 import { useOnboarding } from '../../context/OnboardingContext';
@@ -550,7 +550,7 @@ export function SettingsScreen() {
             value={profile.notificationsEnabled ?? false}
             onValueChange={toggleNotifications}
             disabled={togglingNotifications}
-            trackColor={{ true: colors.primary }}
+            trackColor={{ false: colors.borderBright, true: colors.teal }}
           />
         </Row>
         <Row align="center" gap={spacing.sm}>
@@ -567,7 +567,7 @@ export function SettingsScreen() {
             value={reminderOn}
             onValueChange={toggleReminder}
             disabled={togglingReminder}
-            trackColor={{ true: colors.primary }}
+            trackColor={{ false: colors.borderBright, true: colors.teal }}
           />
         </Row>
         {reminderOn ? (
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
     maxHeight: 220,
     borderWidth: 1.5,
     borderColor: colors.inputBorder,
-    borderRadius: 8,
+    borderRadius: radius.sm,
     padding: spacing.sm,
     backgroundColor: colors.terminal,
   },

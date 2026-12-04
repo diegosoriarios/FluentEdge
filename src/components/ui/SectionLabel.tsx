@@ -16,10 +16,12 @@ export function SectionLabel({ children, tone = 'muted' }: Props) {
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 13,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
     color: colors.textMuted,
-    letterSpacing: 0.1,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
     marginBottom: spacing.sm,
     fontFamily: fonts.semibold,
   },

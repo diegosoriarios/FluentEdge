@@ -84,7 +84,7 @@ export function SessionDetailScreen({ route, navigation }: Props) {
         <Chip label={exerciseTypeLabel(session.type)} />
         {session.mistakeId ? <Chip label="Review" /> : null}
       </Row>
-      <Card gap={spacing.xs} style={{ marginBottom: spacing.md }}>
+      <Card gap={spacing.xs} style={styles.promptCard}>
         <AppText variant="label">Prompt</AppText>
         <AppText variant="body">{session.prompt}</AppText>
       </Card>
@@ -129,5 +129,8 @@ const styles = StyleSheet.create({
   metaRow: {
     marginBottom: spacing.sm,
     alignItems: 'stretch',
+  },
+  promptCard: {
+    marginBottom: spacing.md,
   },
 });

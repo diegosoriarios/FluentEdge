@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 import type { TextInputProps } from 'react-native';
-import { colors, radius, spacing } from '../../theme';
+import { colors, fonts, radius, spacing } from '../../theme';
 
 type Props = TextInputProps;
 
@@ -44,7 +44,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.md,
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 23,
+    fontFamily: fonts.regular,
     color: colors.text,
   },
   inputFocused: {
